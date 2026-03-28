@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Göktürk Otağı PRO</title>
+
+<style>
+body{
+    background:linear-gradient(135deg,#000,#020024,#001f1f);
+    color:#00ffd5;
+    font-family:Arial;
+    text-align:center;
+    margin:0;
+}
+
+button{
+    padding:10px;
+    margin:5px;
+    border:none;
+    border-radius:10px;
+    background:#00ffd5;
+    color:#000;
+    font-weight:bold;
+}
+
+input{
+    padding:10px;
+    margin:5px;
+    border-radius:10px;
+    border:none;
+    width:80%;
+    max-width:250px;
+}
+
+.card{
+    border:1px solid gold;
+    border-radius:15px;
+    margin:10px;
+    padding:10px;
+    background:rgba(0,0,0,0.6);
+    box-shadow:0 0 10px gold;
+}
+
+.chatBox{
+    max-height:250px;
+    overflow:auto;
+    border:1px solid #00ffd5;
+    padding:10px;
+    border-radius:10px;
+}
+
+.panel{
+    border:1px solid #00ffd5;
+    margin:10px;
+    padding:10px;
+    border-radius:10px;
+    display:none;
+}
+</style>
+
+</head>
+
+<body>
+
+<h1>🐺 GÖKTÜRK OTAĞI PRO</h1>
+
+<!-- 🎵 MÜZİK -->
+<audio id="music" loop>
+<source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_6c5b0cbb82.mp3">
+</audio>
+<button onclick="toggleMusic()">🎵 Müzik</button>
+
+<!-- SOSYAL -->
+<div>
+<a href="https://t.me/fcmobile0012" target="_blank"><button>Telegram</button></a>
+<a href="https://www.instagram.com/fc_mobile_tr__?igsh=MXFtOWU3ZWNqN2Jsaw==" target="_blank"><button>Instagram</button></a>
+</div>
+
+<!-- TAKTİK -->
+<button onclick="toggle('tactics')">⚽ Taktikler</button>
+<div id="tactics" class="panel">
+
+<h3>🔥 META TAKTİKLER</h3>
+
+<p><b>4-3-3 Hızlı Hücum</b><br>Kanatlar + hızlı kontra</p>
+<p><b>4-2-3-1 Dengeli</b><br>CAM merkezli oyun</p>
+<p><b>5-4-1 Defans</b><br>Otobüs çek kontra yap</p>
+<p><b>4-1-2-1-2 Dar</b><br>Ortadan parçala</p>
+
+<hr>
+
+<h3>💀 PRO İPUÇLARI</h3>
+<p>Sprint spam yapma</p>
+<p>Pozisyon al</p>
+<p>Kafa oyuncusu kullan</p>
+<p>Kısa pas oyna</p>
+
+</div>
+
+<!-- ADMIN -->
+<input id="pass" placeholder="Admin şifre">
+<button onclick="login()">Giriş</button>
+
+<div id="adminPanel" class="panel">
+<h3>Admin Panel</h3>
+<input id="name" placeholder="İsim">
+<input id="rating" placeholder="Rating">
+<button onclick="addPlayer()">Ekle</button>
+</div>
+
+<!-- LİG -->
+<h2>🏆 Lig</h2>
+<div id="players"></div>
+
+<!-- CHAT -->
+<h2>💬 Sohbet</h2>
+<input id="chatName" placeholder="İsim">
+<input id="chatMsg" placeholder="Mesaj">
+<button onclick="sendMessage()">Gönder</button>
+<div class="chatBox" id="chatBox"></div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, query, orderBy, getDocs } 
+from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyANKMItnczwdk7AuA-04OLrM9BCAHD_KKs",
+  authDomain: "fc-mobile-tr.firebaseapp.com",
+  projectId: "fc-mobile-tr",
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+let isAdmin=false;
+
+// 🎵
+window.toggleMusic=()=>{
+let m=document.getElementById("music");
+m.paused ? m.play() : m.pause();
+}
+
+// PANEL
+window.toggle=(id)=>{
+let el=document.getElementById(id);
+el.style.display = el.style.display==="none"?"block":"none";
+}
+
+// ADMIN
+window.login=()=>{
+if(pass.value==="gokturk123"){
+isAdmin=true;
+adminPanel.style.display="block";
+alert("Admin giriş başarılı");
+}else{
+alert("Hatalı şifre");
+}
+}
+
+// EKLE
+window.addPlayer=async()=>{
+await addDoc(collection(db,"players"),{
+name:name.value,
+rating:Number(rating.value)
+});
+}
+
+// 🔥 OTOMATİK NICKLER
+const defaultPlayers = [
+{name:"Hector",rating:120},
+{name:"Mehmet",rating:118},
+{name:"nigtraider",rating:125},
+{name:"ramazan",rating:117},
+{name:"emre",rating:119}
+];
+
+async function addDefaults(){
+const snap = await getDocs(collection(db,"players"));
+if(snap.empty){
+for(const p of defaultPlayers){
+await addDoc(collection(db,"players"),p);
+}
+}
+}
+addDefaults();
+
+// LİSTE
+onSnapshot(query(collection(db,"players"),orderBy("rating","desc")),snap=>{
+let html="";
+snap.forEach(d=>{
+let p=d.data();
+html+=`
+<div class="card">
+<b>${p.name}</b><br>
+⭐ ${p.rating}
+${isAdmin?`<button onclick="deletePlayer('${d.id}')">Sil</button>`:""}
+</div>`;
+});
+players.innerHTML=html;
+});
+
+// SİL
+window.deletePlayer=async(id)=>{
+await deleteDoc(doc(db,"players",id));
+}
+
+// CHAT
+onSnapshot(collection(db,"chat"),snap=>{
+let html="";
+snap.forEach(d=>{
+let c=d.data();
+html+=`<div><b>${c.name}:</b> ${c.msg}</div>`;
+});
+chatBox.innerHTML=html;
+chatBox.scrollTop=chatBox.scrollHeight;
+});
+
+// GÖNDER
+window.sendMessage=async()=>{
+if(chatName.value && chatMsg.value){
+await addDoc(collection(db,"chat"),{
+name:chatName.value,
+msg:chatMsg.value
+});
+chatMsg.value="";
+}
+}
+
+</script>
+
+</body>
+</html>
